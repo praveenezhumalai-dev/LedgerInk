@@ -1,0 +1,147 @@
+LEDGERINK USER GUIDE
+===================
+
+ABOUT
+-----
+LedgerInk is an offline-first income and expense journal for Android 8.0
+(API 26) and newer. It is not distributed through Google Play. The app stores
+ledger entries on the device and does not request internet access.
+
+INSTALLING THE APK
+------------------
+The debug APK produced by this project is:
+
+    app\build\outputs\apk\debug\app-debug.apk
+
+1. Get the APK from a source you trust. If it is on your computer, copy it to
+   the phone using USB, or download it directly to the phone.
+2. On the phone, open Settings and find "Install unknown apps" or "Install
+   unknown applications". The location varies by Android manufacturer.
+3. Allow installation only for the app you will use to open the APK (for
+   example, Files or your browser).
+4. Open the APK from Downloads or your file manager and confirm Install.
+5. After installation, you can turn off "Allow from this source" again.
+
+This project currently produces a debug-signed APK, not a Play Store release.
+Install it only if you trust the person or source that supplied it. Do not
+disable Android security protections to install an APK you do not trust.
+
+If Android says the app cannot be updated because the signatures do not match,
+an older copy may have been signed differently. Export your ledger first.
+Uninstalling an app removes its locally stored ledger, and exported files are
+not an automatic backup.
+
+FIRST USE AND NAVIGATION
+------------------------
+The bottom navigation has five sections:
+
+  Ledger     Monthly overview, today's totals, recent entries, and optional SMS scan
+  Journal    Search, filter, inspect, and delete posted transactions
+  Post       Add an expense or income entry
+  Analytics  Recent spending chart and category breakdown
+  Settings   Display mode, monthly budget, exports, and data deletion
+
+POSTING AN ENTRY
+----------------
+1. Open Post.
+2. Choose DEBIT (expense) or CREDIT (income).
+3. Enter a positive amount in rupees.
+4. Choose a category, enter a payee or merchant, and optionally add a note.
+5. Tap the date to change the posting date.
+6. Tap POST TRANSACTION TO LEDGER.
+
+If LedgerInk finds a possible duplicate, review the details and choose whether
+to add it anyway or skip it. Entries can be searched and removed from Journal.
+
+VOICE ENTRY
+-----------
+1. Open Post and tap VOICE ENTRY or the microphone button.
+2. Use the Android speech-recognition screen to speak an entry, for example:
+   "Spent 200 for coffee".
+3. Check the proposed amount, type, category, and payee in the confirmation
+   dialog. Save only after checking the details.
+
+Voice recognition availability and offline behavior depend on the speech
+recognition service installed on the phone. For strictly offline entry, type
+the transaction instead.
+
+SCANNING A RECEIPT
+------------------
+1. Open Post and tap SCAN RECEIPT.
+2. Select a receipt image in the Android image picker.
+3. Check the proposed amount and other details in the confirmation dialog.
+   OCR can misread receipts; correct or cancel rather than saving incorrect
+   values.
+
+Receipt text recognition uses a bundled on-device model. LedgerInk does not
+upload the image. The resulting transaction description can retain up to 150
+characters of recognized receipt text.
+
+OPTIONAL SMS IMPORT
+-------------------
+1. On Ledger, tap SYNC SMS.
+2. Grant SMS access only if you want to scan messages. If you decline, manual
+   entry, voice entry, and receipt scanning remain available.
+3. The app scans inbox messages from the last 90 days after you request a scan.
+   It does not scan SMS in the background.
+4. Higher-confidence matches may be added automatically. Lower-confidence
+   matches appear in the review queue on Ledger; check them before approving.
+
+SMS text is processed on-device and is not sent to a server. Imported
+transactions and review items may retain a short portion of the source SMS
+(up to 180 characters) in their local description/review data. SMS access is
+optional and may be restricted by Android or your device manufacturer.
+
+LEDGER, ANALYTICS, AND SETTINGS
+-------------------------------
+Ledger summarizes this month's income and expenses, the overall net balance,
+budget usage, and today's totals. Tap VIEW ALL to open Journal or ANALYTICS to
+view charts.
+
+In Journal, use the search field to find a merchant, note, category, or amount.
+Use the type filters to show all entries, expenses, or income. Tap an entry
+for details; use its delete icon to remove it.
+
+In Analytics, review the recent seven-day spending chart and expense
+distribution by category.
+
+In Settings, you can switch dark mode, set a monthly spending budget, or
+export verified entries as CSV or Excel (.xlsx). Choose a destination from
+Android's share sheet after export. Exports are created locally; the Excel
+workbook contains transaction, monthly summary, and category summary sheets.
+
+To erase posted ledger transactions, use PURGE ALL LEDGER DATA in Settings
+and confirm the prompt. In this build, pending SMS review items are not removed
+by that action; approve or dismiss them separately from Ledger. This deletion
+cannot be undone. It does not erase separate files you have already exported
+or shared.
+
+PRIVACY AND BACKUP
+------------------
+The app's merged Android manifest does not grant internet access. Ledger data
+is stored locally in the app's private Room database; there is no cloud
+account or automatic cloud backup. Keep exported files somewhere safe if you
+need a backup. Uninstalling LedgerInk deletes its local database.
+
+Android's speech-recognition service is separate from LedgerInk; its network
+and data handling depend on the service and its settings. Use typed entry if
+you do not want to use that service.
+
+TROUBLESHOOTING
+---------------
+The APK will not install:
+  Confirm the phone runs Android 8.0 or newer, the APK finished copying, and
+  installation is allowed for the app opening the file. Do not bypass a
+  security warning for an APK whose source you cannot verify.
+
+Receipt scan does not find an amount:
+  Choose a clear, well-lit receipt image and check the values before saving.
+  You can always enter the transaction manually.
+
+Voice entry does not open or understand speech:
+  Check that a speech-recognition service is available on the phone. Use
+  manual entry if it is unavailable or you prefer not to use it.
+
+SMS scan is unavailable:
+  SMS scanning requires you to grant SMS permission. It is optional; use
+  manual entry if you do not want to grant it.
