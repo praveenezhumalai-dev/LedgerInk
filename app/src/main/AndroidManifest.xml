@@ -2,6 +2,7 @@
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission
         android:name="android.permission.INTERNET"
         tools:node="remove" />
@@ -13,7 +14,7 @@
         android:name=".LedgerApplication"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="LedgerInk"
+        android:label="Ledger Ink"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity

@@ -1,0 +1,21 @@
+<resources>
+    <string name="appearance_style_title">Visual style</string>
+    <string name="appearance_style_description">Choose the look for every screen. Dark appearance works with either style.</string>
+    <string name="appearance_style_eink">Classic E-Ink</string>
+    <string name="appearance_style_genz">Gen-Z metal</string>
+    <string name="appearance_font_title">Font settings</string>
+    <string name="appearance_font_description">Choose a font for Gen-Z metal. Your selection is saved here and used whenever Gen-Z metal is active; Classic E-Ink keeps its original typography.</string>
+    <string name="font_choice_brand_pairing">Original pairing</string>
+    <string name="font_choice_manrope">Manrope</string>
+    <string name="font_choice_dm_sans">DM Sans</string>
+    <string name="font_choice_plus_jakarta_sans">Plus Jakarta Sans</string>
+    <string name="font_choice_space_grotesk">Space Grotesk</string>
+    <string name="font_choice_instrument_sans">Instrument Sans</string>
+    <string name="font_choice_system_sans">System Sans</string>
+    <string name="font_choice_serif">Serif</string>
+    <string name="appearance_text_size">Text size</string>
+    <string name="font_scale_standard">Standard</string>
+    <string name="font_scale_large">Large</string>
+    <string name="font_scale_extra_large">Extra large</string>
+    <string name="appearance_bold_text">Bold text</string>
+</resources>

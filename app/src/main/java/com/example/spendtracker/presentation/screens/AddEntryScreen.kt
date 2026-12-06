@@ -10,19 +10,25 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -37,11 +43,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.spendtracker.core.theme.LocalLedgerMonoFontFamily
 import com.example.spendtracker.domain.model.TransactionCategory
 import com.example.spendtracker.domain.model.TransactionType
 import com.example.spendtracker.presentation.components.EInkButton
@@ -56,15 +63,17 @@ import java.util.Locale
 @Composable
 fun AddEntryScreen(
     viewModel: LedgerViewModel,
+    onBack: () -> Unit,
     onVoiceClick: () -> Unit,
-    onReceiptScanClick: () -> Unit
+    onReceiptScanClick: () -> Unit,
+    initialType: TransactionType = TransactionType.DEBIT
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
 
     var amountText by remember { mutableStateOf("") }
     var amountError by remember { mutableStateOf<String?>(null) }
-    var selectedType by remember { mutableStateOf(TransactionType.DEBIT) }
+    var selectedType by remember(initialType) { mutableStateOf(initialType) }
     var selectedCategory by remember { mutableStateOf(TransactionCategory.FOOD_DINING) }
     var merchant by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
@@ -73,61 +82,53 @@ fun AddEntryScreen(
     val dateFormat = SimpleDateFormat("EEE, dd MMM yyyy", Locale.getDefault())
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(16.dp)
+        modifier = Modifier.fillMaxSize()
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
-                Text(
-                    text = "POST TRANSACTION",
-                    style = MaterialTheme.typography.displayMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "RECORD IN LOCAL LEDGER",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    letterSpacing = 1.5.sp
-                )
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
             }
-
-            Row {
-                IconButton(onClick = onVoiceClick) {
-                    Icon(Icons.Default.Mic, contentDescription = "Voice Entry")
-                }
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Add entry", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (selectedType == TransactionType.DEBIT) "Record an expense" else "Record income",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(scrollState)
+                .padding(horizontal = 16.dp)
+        ) {
+        Spacer(modifier = Modifier.height(6.dp))
 
-        // Quick Input Method Banner: Voice & Receipt OCR
         EInkCard {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                EInkButton(
-                    text = "🎤 VOICE ENTRY",
-                    onClick = onVoiceClick,
-                    isPrimary = false,
-                    modifier = Modifier.weight(1f)
-                )
-                EInkButton(
-                    text = "📷 SCAN RECEIPT",
-                    onClick = onReceiptScanClick,
-                    isPrimary = false,
-                    modifier = Modifier.weight(1f)
-                )
+                OutlinedButton(onClick = onVoiceClick, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.Mic, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Voice entry", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                OutlinedButton(onClick = onReceiptScanClick, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.PhotoCamera, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Scan receipt", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         // 1. Transaction Type Toggle (Debit vs Credit)
         EInkSectionHeader(title = "Type")
@@ -143,11 +144,11 @@ fun AddEntryScreen(
                             1.dp,
                             if (selectedType == TransactionType.DEBIT) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
                         ),
-                        RectangleShape
+                        RoundedCornerShape(8.dp)
                     )
                     .background(
                         if (selectedType == TransactionType.DEBIT) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                        RectangleShape
+                        RoundedCornerShape(8.dp)
                     )
                     .clickable {
                         selectedType = TransactionType.DEBIT
@@ -172,11 +173,11 @@ fun AddEntryScreen(
                             1.dp,
                             if (selectedType == TransactionType.CREDIT) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
                         ),
-                        RectangleShape
+                        RoundedCornerShape(8.dp)
                     )
                     .background(
                         if (selectedType == TransactionType.CREDIT) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                        RectangleShape
+                        RoundedCornerShape(8.dp)
                     )
                     .clickable {
                         selectedType = TransactionType.CREDIT
@@ -205,11 +206,11 @@ fun AddEntryScreen(
                 amountError = null
             },
             placeholder = { Text("0.00") },
-            textStyle = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Monospace),
+            textStyle = MaterialTheme.typography.headlineMedium.copy(fontFamily = LocalLedgerMonoFontFamily.current),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             isError = amountError != null,
             supportingText = amountError?.let { message -> { Text(message) } },
-            shape = RectangleShape,
+            shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
@@ -243,13 +244,14 @@ fun AddEntryScreen(
                                         1.dp,
                                         if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
                                     ),
-                                    RectangleShape
+                                    RoundedCornerShape(8.dp)
                                 )
                                 .background(
                                     if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                                    RectangleShape
+                                    RoundedCornerShape(8.dp)
                                 )
                                 .clickable { selectedCategory = cat }
+                                .defaultMinSize(minHeight = 48.dp)
                                 .padding(vertical = 8.dp, horizontal = 10.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -257,7 +259,9 @@ fun AddEntryScreen(
                                 text = cat.displayName,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -276,7 +280,7 @@ fun AddEntryScreen(
             value = merchant,
             onValueChange = { merchant = it },
             placeholder = { Text("e.g. Starbucks, Swiggy, Employer, Landlord") },
-            shape = RectangleShape,
+            shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
@@ -292,7 +296,7 @@ fun AddEntryScreen(
             value = description,
             onValueChange = { description = it },
             placeholder = { Text("Optional memo or purpose of transaction") },
-            shape = RectangleShape,
+            shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
@@ -329,17 +333,17 @@ fun AddEntryScreen(
                 Text(
                     text = dateFormat.format(Date(dateMillis)),
                     style = MaterialTheme.typography.titleMedium,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = LocalLedgerMonoFontFamily.current
                 )
                 Icon(Icons.Default.DateRange, contentDescription = "Pick Date")
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(12.dp))
+        }
 
-        // Save Button
         EInkButton(
-            text = "POST TRANSACTION TO LEDGER",
+            text = if (selectedType == TransactionType.DEBIT) "SAVE EXPENSE" else "SAVE INCOME",
             onClick = {
                 val amt = amountText.toDoubleOrNull() ?: 0.0
                 if (amt.isFinite() && amt > 0.0) {
@@ -351,7 +355,6 @@ fun AddEntryScreen(
                         description = description,
                         dateMillis = dateMillis
                     )
-                    // Reset fields
                     amountText = ""
                     merchant = ""
                     description = ""
@@ -359,9 +362,9 @@ fun AddEntryScreen(
                     amountError = "Enter a valid amount greater than zero."
                 }
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         )
-
-        Spacer(modifier = Modifier.height(30.dp))
     }
 }

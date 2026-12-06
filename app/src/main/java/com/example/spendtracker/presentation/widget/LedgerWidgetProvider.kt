@@ -34,9 +34,18 @@ class LedgerWidgetProvider : AppWidgetProvider() {
 
             for (widgetId in appWidgetIds) {
                 val views = RemoteViews(context.packageName, R.layout.widget_ledger_eink)
-                views.setTextViewText(R.id.widget_net_balance, "₹${net.toInt()}")
-                views.setTextViewText(R.id.widget_income, "Income: +₹${totalIncome.toInt()}")
-                views.setTextViewText(R.id.widget_expense, "Spent: −₹${totalExpense.toInt()}")
+                views.setTextViewText(
+                    R.id.widget_net_balance,
+                    com.example.spendtracker.core.format.MoneyFormatter.format(net)
+                )
+                views.setTextViewText(
+                    R.id.widget_income,
+                    "Income: +${com.example.spendtracker.core.format.MoneyFormatter.format(totalIncome)}"
+                )
+                views.setTextViewText(
+                    R.id.widget_expense,
+                    "Spent: -${com.example.spendtracker.core.format.MoneyFormatter.format(totalExpense)}"
+                )
 
                 // Open App on Add
                 val addIntent = Intent(context, MainActivity::class.java).apply {

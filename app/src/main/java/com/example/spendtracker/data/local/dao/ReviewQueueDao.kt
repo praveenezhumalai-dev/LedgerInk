@@ -17,6 +17,9 @@ interface ReviewQueueDao {
     @Query("SELECT * FROM sms_review_queue ORDER BY dateMillis DESC")
     suspend fun getAllReviewItems(): List<ReviewQueueEntity>
 
+    @Query("SELECT * FROM sms_review_queue WHERE id = :id LIMIT 1")
+    suspend fun getReviewItem(id: Long): ReviewQueueEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(item: ReviewQueueEntity): Long
 

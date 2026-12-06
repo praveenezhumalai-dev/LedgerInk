@@ -425,7 +425,7 @@ class DateWiseActivity : Activity() {
     }
 
     private fun money(amount: Double): String =
-        NumberFormat.getCurrencyInstance(Locale("en", "IN")).format(amount)
+        com.example.spendtracker.core.format.MoneyFormatter.format(amount)
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }

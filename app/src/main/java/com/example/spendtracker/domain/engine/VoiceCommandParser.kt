@@ -25,6 +25,13 @@ object VoiceCommandParser {
     private val EXPENSE_INDICATORS = listOf(
         "spent", "paid", "debited", "bought", "purchased", "expense", "gave", "ordered"
     )
+    private val TRANSACTION_ACTIONS = listOf(
+        "received", "got", "earned", "credited", "refund",
+        "spent", "paid", "debited", "bought", "purchased", "gave", "ordered"
+    )
+    private val ACTION_WORD_PATTERN = Regex(
+        """(?i)\b(?:spent|paid|received|got|earned|credited|debited|bought|purchased|gave|ordered|expense|salary|refund)\b"""
+    )
 
     fun parse(speechText: String): VoiceParseResult {
         val trimmed = speechText.trim()
@@ -32,7 +39,21 @@ object VoiceCommandParser {
             return VoiceParseResult(null, false, speechText, "No speech input detected.")
         }
 
-        val lower = trimmed.lowercase(Locale.ROOT)
+        val translatedText = TamilVoiceCommandTranslator.translateToEnglish(trimmed)
+        val lower = translatedText.lowercase(Locale.ROOT)
+        val containsTamil = TamilVoiceCommandTranslator.containsTamil(trimmed)
+
+        if (
+            containsTamil &&
+            TRANSACTION_ACTIONS.none { lower.contains(it) }
+        ) {
+            return VoiceParseResult(
+                transaction = null,
+                isRecognized = false,
+                rawText = speechText,
+                feedback = "Could not identify a Tamil transaction action. Say what happened, the amount, and the item or payee."
+            )
+        }
 
         // 1. Extract Amount
         val amountMatch = AMOUNT_PATTERN.findAll(lower).mapNotNull { match ->
@@ -64,9 +85,11 @@ object VoiceCommandParser {
         // 4. Determine Merchant / Description
         // Clean common prefixes to create clean merchant/note
         val cleanedDesc = lower
-            .replace(Regex("""(?i)^(spent|paid|received|got|bought)\s+"""), "")
+            .replace(ACTION_WORD_PATTERN, " ")
             .replace(Regex("""(?i)\s*(?:rs\.?|inr|₹|rupees)?\s*\d+(?:\.\d{1,2})?\s*(?:rs\.?|inr|₹|rupees)?"""), "")
             .replace(Regex("""(?i)^(on|for|from|as|in)\s+"""), "")
+            .replace(Regex("""(?i)\b(?:on|for|from|as|in)\b"""), " ")
+            .replace(Regex("""\s+"""), " ")
             .trim()
             .replaceFirstChar { it.uppercase() }
 
@@ -88,7 +111,12 @@ object VoiceCommandParser {
             transaction = transaction,
             isRecognized = true,
             rawText = speechText,
-            feedback = "Identified: ${type.display} of ₹$amountMatch under ${category.displayName}"
+            feedback = buildString {
+                if (translatedText != trimmed) {
+                    append("Interpreted as: $translatedText. ")
+                }
+                append("Identified: ${type.display} of ${com.example.spendtracker.core.format.MoneyFormatter.format(amountMatch)} under ${category.displayName}")
+            }
         )
     }
 }

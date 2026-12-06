@@ -2,6 +2,7 @@ package com.example.spendtracker.domain.export
 
 import android.content.Context
 import com.example.spendtracker.domain.engine.TransactionValidationEngine
+import com.example.spendtracker.domain.engine.isCreditCardStatement
 import com.example.spendtracker.domain.model.TransactionItem
 import org.apache.poi.ss.usermodel.FillPatternType
 import org.apache.poi.ss.usermodel.IndexedColors
@@ -18,7 +19,11 @@ object LedgerExporter {
     private val MONTH_FORMAT = SimpleDateFormat("MMM yyyy", Locale.getDefault())
 
     fun exportToCsv(context: Context, transactions: List<TransactionItem>): File {
-        val validList = transactions.filter { it.isVerified && TransactionValidationEngine.isValid(it) }
+        val validList = transactions.filter {
+            it.isVerified &&
+                !it.isCreditCardStatement() &&
+                TransactionValidationEngine.isValid(it)
+        }
         val fileName = "LedgerInk_Export_${System.currentTimeMillis()}.csv"
         val file = File(context.cacheDir, fileName)
 
@@ -42,7 +47,11 @@ object LedgerExporter {
     }
 
     fun exportToExcel(context: Context, transactions: List<TransactionItem>): File {
-        val validList = transactions.filter { it.isVerified && TransactionValidationEngine.isValid(it) }
+        val validList = transactions.filter {
+            it.isVerified &&
+                !it.isCreditCardStatement() &&
+                TransactionValidationEngine.isValid(it)
+        }
         val workbook = XSSFWorkbook()
 
         // Cell style helpers

@@ -12,8 +12,14 @@ data class LedgerSummary(
 ) {
     val budgetSpentPercentage: Float
         get() = if (monthlyBudget > 0.0) {
-            ((monthlyExpense / monthlyBudget) * 100f).toFloat().coerceIn(0f, 100f)
+            ((monthlyExpense / monthlyBudget) * 100f).toFloat()
         } else {
             0f
         }
+
 }
+
+data class CategorySpend(
+    val category: TransactionCategory,
+    val amount: Double
+)

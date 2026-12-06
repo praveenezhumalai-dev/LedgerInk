@@ -160,12 +160,7 @@ class SpendBarChartView(context: Context) : View(context) {
     }
 
     private fun formatCompactMoney(amount: Double): String {
-        return if (amount >= 1000) {
-            val k = amount / 1000.0
-            String.format(Locale.getDefault(), "₹%.1fk", k)
-        } else {
-            "₹${amount.toInt()}"
-        }
+        return com.example.spendtracker.core.format.MoneyFormatter.format(amount)
     }
 
     private fun dp(value: Float): Float = value * resources.displayMetrics.density

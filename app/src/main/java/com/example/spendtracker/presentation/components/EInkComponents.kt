@@ -3,8 +3,10 @@ package com.example.spendtracker.presentation.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,29 +24,32 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.spendtracker.core.theme.InkBlack
-import com.example.spendtracker.core.theme.InkBorder
-import com.example.spendtracker.core.theme.InkDarkGray
-import com.example.spendtracker.core.theme.InkWhite
+import com.example.spendtracker.core.theme.LocalIsGenZTheme
+import com.example.spendtracker.core.theme.LocalLedgerMonoFontFamily
 
 @Composable
 fun EInkCard(
     modifier: Modifier = Modifier,
     borderWidth: Dp = 1.dp,
     borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    contentPadding: PaddingValues = PaddingValues(14.dp),
     content: @Composable () -> Unit
 ) {
+    val shape = if (LocalIsGenZTheme.current) {
+        MaterialTheme.shapes.medium
+    } else {
+        RectangleShape
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, shape = RectangleShape)
-            .border(BorderStroke(borderWidth, borderColor), shape = RectangleShape)
-            .padding(14.dp)
+            .background(MaterialTheme.colorScheme.surface, shape = shape)
+            .border(BorderStroke(borderWidth, borderColor), shape = shape)
+            .padding(contentPadding)
     ) {
         content()
     }
@@ -59,20 +64,43 @@ fun EInkSectionHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(top = 7.dp, bottom = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = title.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            letterSpacing = 1.5.sp,
             modifier = Modifier.weight(1f)
         )
         if (action != null) {
             action()
         }
+    }
+}
+
+@Composable
+fun EInkScreenHeader(
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.padding(bottom = 4.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp)
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -84,16 +112,21 @@ fun EInkButton(
     isPrimary: Boolean = true,
     enabled: Boolean = true
 ) {
+    val shape = if (LocalIsGenZTheme.current) {
+        MaterialTheme.shapes.small
+    } else {
+        RectangleShape
+    }
     if (isPrimary) {
         Button(
             onClick = onClick,
             enabled = enabled,
-            shape = RectangleShape,
+            shape = shape,
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                disabledContainerColor = InkBorder,
-                disabledContentColor = InkDarkGray
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
             ),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
             modifier = modifier
@@ -108,7 +141,7 @@ fun EInkButton(
         OutlinedButton(
             onClick = onClick,
             enabled = enabled,
-            shape = RectangleShape,
+            shape = shape,
             colors = ButtonDefaults.outlinedButtonColors(
                 contentColor = MaterialTheme.colorScheme.onSurface
             ),
@@ -125,23 +158,80 @@ fun EInkButton(
 }
 
 @Composable
+fun EInkSelectionChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val selectedContainerColor = if (LocalIsGenZTheme.current) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val selectedContentColor = if (LocalIsGenZTheme.current) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+    val shape = if (LocalIsGenZTheme.current) {
+        MaterialTheme.shapes.small
+    } else {
+        RoundedCornerShape(8.dp)
+    }
+    Box(
+        modifier = modifier
+            .border(
+                BorderStroke(
+                    1.dp,
+                    if (selected) selectedContainerColor
+                    else MaterialTheme.colorScheme.outlineVariant
+                ),
+                shape
+            )
+            .background(
+                if (selected) selectedContainerColor
+                else MaterialTheme.colorScheme.surface,
+                shape
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) selectedContentColor
+            else MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
 fun EInkProgressBar(
     progress: Float, // 0.0 to 1.0
     modifier: Modifier = Modifier,
     height: Dp = 6.dp
 ) {
     val clamped = progress.coerceIn(0f, 1f)
+    val shape = if (LocalIsGenZTheme.current) {
+        RoundedCornerShape(percent = 50)
+    } else {
+        RectangleShape
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant))
+            .background(MaterialTheme.colorScheme.surfaceVariant, shape)
+            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth(clamped)
                 .height(height)
+                .clip(shape)
                 .background(MaterialTheme.colorScheme.primary)
         )
     }
@@ -179,7 +269,7 @@ fun EInkLedgerRow(
             Text(
                 text = amountText,
                 style = MaterialTheme.typography.titleMedium,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = LocalLedgerMonoFontFamily.current,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )

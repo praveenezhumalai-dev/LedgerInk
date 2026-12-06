@@ -3,6 +3,7 @@ package com.example.spendtracker.domain.engine
 import com.example.spendtracker.domain.model.ConfidenceScore
 import com.example.spendtracker.domain.model.TransactionCategory
 import com.example.spendtracker.domain.model.TransactionItem
+import com.example.spendtracker.domain.model.TransactionKind
 import com.example.spendtracker.domain.model.TransactionSource
 import com.example.spendtracker.domain.model.TransactionType
 import java.util.Locale
@@ -11,10 +12,14 @@ data class ParsedSmsResult(
     val transaction: TransactionItem?,
     val isIgnored: Boolean,
     val ignoreReason: String = "",
-    val confidence: ConfidenceScore = ConfidenceScore.INVALID
+    val confidence: ConfidenceScore = ConfidenceScore.INVALID,
+    val detectedKind: TransactionKind? = null
 )
 
 object StrictSmsClassifier {
+
+    fun detectBankName(sender: String, body: String): String = detectBank(sender, body)
+    fun detectBankNameFromSender(sender: String): String = detectBank(sender, "")
 
     private val IGNORE_KEYWORDS = listOf(
         "otp",
@@ -61,7 +66,8 @@ object StrictSmsClassifier {
         "received",
         "deposited",
         "cr transaction",
-        "cr txn"
+        "cr txn",
+        "refunded"
     )
 
     private val IGNORE_PATTERNS = IGNORE_KEYWORDS.map(::keywordPattern)
@@ -69,14 +75,33 @@ object StrictSmsClassifier {
     private val CREDIT_PATTERNS = CREDIT_KEYWORDS.map(::keywordPattern)
 
     private val NON_FINAL_STATUS_PATTERNS = listOf(
-        Regex("""\b(?:pending|processing|initiated|in\s+progress|under\s+(?:process|review)|awaiting)\b"""),
+        Regex("""\b(?:pending|processing|initiated|scheduled|queued|submitted|requested|in\s+progress|under\s+(?:process|review)|awaiting)\b"""),
         Regex(
             """\b(?:will|may|might|could|would|can)\s+(?:(?:be\s+)?(?:credited|refunded|returned|reversed|debited|withdrawn|processed|issued|reflected|paid|settled|transferred|deducted)|(?:get|receive)\s+(?:a\s+)?(?:refund|cashback|credit|reversal)|refund(?:\s+you)?|(?:automatically\s+)?debit)\b"""
         ),
         Regex("""\b(?:if|in\s+case|incase)\b.{0,120}\b(?:fail\w*|unsuccessful|declin\w*)\b"""),
+        Regex("""\b(?:refund|reversal)\s+(?:request(?:ed)?|claim)\b"""),
         Regex(
-            """\b(?:not|never|did\s+not|does\s+not|has\s+not|have\s+not|was\s+not|hasn't|haven't|wasn't|isn't)\b.{0,40}\b(?:credited|received|deposited|debited|refunded|paid)\b"""
+            """\b(?:not|never|did\s+not|does\s+not|has\s+not|have\s+not|was\s+not|hasn't|haven't|wasn't|isn't)\b.{0,40}\b(?:credited|received|deposited|debited|refunded|reversed|paid)\b"""
         )
+    )
+
+    private val FAILED_STATUS_PATTERN =
+        Regex("""\b(?:failed|failure|declined|unsuccessful|cancelled|canceled|rejected)\b""")
+    private val COLLECT_REQUEST_PATTERN =
+        Regex("""\b(?:collect\s+request|request\s+to\s+pay|upi\s+request)\b""")
+    private val REFUND_PATTERN = Regex("""\b(?:refund(?:ed)?|cashback)\b""")
+    private val REVERSAL_PATTERN = Regex("""\b(?:reversed|reversal)\b""")
+    private val BENEFICIARY_ACCOUNT_CREDIT_PATTERN =
+        Regex("""(?i)\bcredited\s+to\s+(?:the\s+)?beneficiary(?:'s)?\s+account\b""")
+    private val CREDIT_TO_CREDIT_CARD_PATTERN = Regex(
+        """(?i)\b(?:credited|received)\b.{0,100}\b(?:to|on|into)\s+(?:your\s+|the\s+)?(?:[A-Za-z0-9&.'-]+\s+){0,4}credit\s*card\b|\bcredit\s*card\b.{0,80}\b(?:was\s+)?(?:credited|received)\b"""
+    )
+    private val CREDIT_CARD_PURCHASE_PATTERN = Regex(
+        """(?i)\bcredit\s*card\b[\s\S]{0,80}\b(?:was\s+)?used\b|\bused\b[\s\S]{0,80}\bcredit\s*card\b|\b(?:transaction|txn)\s+(?:of|for)\b[\s\S]{0,120}\bon\b[\s\S]{0,40}\bcredit\s*card\b[\s\S]{0,120}\b(?:at\b|approved|successful|completed|processed)\b"""
+    )
+    private val NAMED_BENEFICIARY_CREDIT_PATTERN = Regex(
+        """(?i)[;,:]\s*((?:(?:mr|mrs|ms|miss|dr)\.?\s+)?[A-Za-z][A-Za-z .'-]{1,40}?)\s+credited\b"""
     )
 
     // Regex for amount with currency symbol or INR/Rs.
@@ -84,26 +109,65 @@ object StrictSmsClassifier {
         """(?i)(?:₹\s*|(?:INR|Rs\.?)\s*|(?:amount|amt|sum|(?:txn|transaction)\s+amount)\s*(?:of\s*)?(?:(?:INR|Rs\.?)\s*)?)(\d[\d,]*(?:\.\d{1,2})?)"""
     )
 
-    // Regex for reference / txn id
+    private val TRANSACTION_ID_REGEX = Regex(
+        """(?i)\b(?:transaction|txn)\s*(?:id|no\.?|number)\s*[:#-]?\s*([A-Za-z0-9-]{6,30})"""
+    )
+    private val UTR_REGEX = Regex(
+        """(?i)\b(?:UTR|NEFT\s*(?:UTR|ref(?:erence)?))\s*(?:no\.?|number|id)?\s*[:#-]?\s*([A-Za-z0-9]{6,30})"""
+    )
+    private val UPI_REFERENCE_REGEX = Regex(
+        """(?i)\b(?:UPI\s*(?:ref(?:erence)?|txn|transaction)\s*(?:no\.?|number|id)?|RRN|UPI)\s*[:#-]?\s*([A-Za-z0-9]{6,30})"""
+    )
     private val REF_REGEX = Regex(
         """(?i)(?:ref(?:erence)?(?:\s*no|\s*num)?|rrn|txn(?:\s*id)?|upi\s*ref(?:\s*no)?)\s*[:#-]?\s*([A-Za-z0-9]{6,25})"""
     )
 
-    // Regex for VPA / UPI ID
     private val VPA_REGEX = Regex(
-        """(?i)(?:to\s+vpa|vpa|to)\s+([A-Za-z0-9._-]+@[A-Za-z0-9]+)"""
+        """(?i)\b([A-Za-z0-9._-]+@[A-Za-z0-9.-]+)\b"""
     )
 
-    // Regex for transfer to party
+    private val ACCOUNT_REGEX = Regex(
+        """(?i)\b(?:a/c|account|ac)\s*(?:no\.?|number)?\s*[:#-]?\s*([Xx*0-9]{4,20})"""
+    )
+    private val BALANCE_REGEX = Regex(
+        """(?i)\b(?:available\s+)?balance\s*(?:is|:)?\s*(?:INR|Rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)"""
+    )
     private val PARTY_REGEX = Regex(
         """(?i)(?:trf\s+to|transfer\s+to|paid\s+to|sent\s+to|info\s*[:/]|at)\s+([A-Za-z0-9\s.'&-]{2,30}?)(?:\s+(?:on|ref|via|using|at|upi|vpa|txn|bal|ac|a/c|\.)|$)"""
+    )
+    private val UPI_PAYEE_REGEX = Regex(
+        """(?i)\b(?:to|from)\s+([A-Za-z0-9._-]+@[A-Za-z0-9.-]+)\b"""
+    )
+    private val SENDER_PARTY_REGEX = Regex(
+        """(?i)\b(?:received\s+from|from|credited\s+by|sent\s+by)\s+([A-Za-z][A-Za-z0-9\s.'&-]{1,28}?)(?:\s+(?:on|ref|via|using|at|upi|vpa|txn|bal|ac|a/c|\.)|[,.;]|$)"""
     )
 
     fun parse(smsBody: String, senderAddress: String, dateMillis: Long): ParsedSmsResult {
         val lower = smsBody.lowercase(Locale.ROOT)
 
+        if (CreditCardStatementDetector.isStatement(smsBody)) {
+            return ignored("Credit-card statement is not a debit or credit transaction")
+        }
+        if (FAILED_STATUS_PATTERN.containsMatchIn(lower)) {
+            return ignored("Transaction failed, was declined, or was cancelled")
+        }
         if (NON_FINAL_STATUS_PATTERNS.any { it.containsMatchIn(lower) }) {
             return ignored("Transaction is pending, conditional, or not confirmed")
+        }
+        if (BENEFICIARY_ACCOUNT_CREDIT_PATTERN.containsMatchIn(smsBody)) {
+            return ignored("Transfer notice confirms credit to a beneficiary, not to the account holder")
+        }
+        if (CREDIT_TO_CREDIT_CARD_PATTERN.containsMatchIn(smsBody)) {
+            return ignored("Credit was applied to a credit-card account, not received as ledger income")
+        }
+        if (COLLECT_REQUEST_PATTERN.containsMatchIn(lower) &&
+            !Regex("""\b(?:paid|debited|credited|received|successful|successfully|completed)\b""")
+                .containsMatchIn(lower)
+        ) {
+            return ignored(
+                "UPI collect request is not a completed transaction",
+                detectedKind = TransactionKind.UPI_COLLECT_REQUEST
+            )
         }
 
         // 1. Check for IGNORE keywords
@@ -132,8 +196,35 @@ object StrictSmsClassifier {
         }
 
         // 2. Strict Credit / Debit Detection
-        val isDebit = DEBIT_PATTERNS.any { it.containsMatchIn(lower) }
-        val isCredit = CREDIT_PATTERNS.any { it.containsMatchIn(lower) }
+        val isRefund = REFUND_PATTERN.containsMatchIn(lower)
+        val isReversal = REVERSAL_PATTERN.containsMatchIn(lower)
+        val beneficiaryName = NAMED_BENEFICIARY_CREDIT_PATTERN.find(smsBody)
+            ?.groupValues?.get(1)?.let(::cleanParty).orEmpty()
+        val creditsBeneficiary = beneficiaryName.isNotBlank()
+        val refundConfirmed = isRefund && Regex(
+            """\b(?:refunded|credited|received|returned|successful|successfully|completed|processed)\b"""
+        ).containsMatchIn(lower)
+        val reversalConfirmed = isReversal && Regex(
+            """\breversed\b|\breversal\b.{0,30}\b(?:successful|successfully|completed|credited|received|processed)\b"""
+        ).containsMatchIn(lower)
+        val returnConfirmed = refundConfirmed || reversalConfirmed
+        val creditIndicator = CREDIT_PATTERNS.any { it.containsMatchIn(lower) }
+        val transferIndicator = Regex(
+            """\b(?:money\s+transferred|(?:neft|imps|rtgs|bank|account|fund|wallet)\s+transfer(?:red)?|transfer(?:red)?\s+via\s+(?:neft|imps|rtgs|upi))\b"""
+        ).containsMatchIn(lower)
+        val successfulAutopay = (lower.contains("autopay") || lower.contains("auto-pay")) &&
+            Regex("""\b(?:successful|successfully|completed|debited|paid)\b""").containsMatchIn(lower)
+        val successfulPayment = Regex(
+            """\b(?:payment|transfer)\b.{0,30}\b(?:successful|successfully|completed|complete)\b|\b(?:successful|successfully|completed|complete)\b.{0,30}\b(?:payment|transfer)\b"""
+        ).containsMatchIn(lower) && !creditIndicator
+        val explicitDebit = DEBIT_PATTERNS.any { it.containsMatchIn(lower) } ||
+            CREDIT_CARD_PURCHASE_PATTERN.containsMatchIn(lower)
+        val isDebit = !returnConfirmed &&
+            (explicitDebit ||
+                (transferIndicator && !creditIndicator) ||
+                successfulAutopay ||
+                successfulPayment)
+        val isCredit = if (returnConfirmed) true else creditIndicator && !(explicitDebit && creditsBeneficiary)
 
         // Never assume a number is a transaction without strict indicators!
         if (isDebit == isCredit) {
@@ -167,21 +258,49 @@ object StrictSmsClassifier {
         }
 
         // 4. Extract Reference ID
-        val refMatch = REF_REGEX.find(smsBody)?.groupValues?.get(1)?.trim() ?: ""
+        val transactionId = TRANSACTION_ID_REGEX.find(smsBody)?.groupValues?.get(1)?.trim().orEmpty()
+        val utrNumber = UTR_REGEX.find(smsBody)?.groupValues?.get(1)?.trim().orEmpty()
+        val upiReference = UPI_REFERENCE_REGEX.find(smsBody)?.groupValues?.get(1)?.trim().orEmpty()
+        val refMatch = transactionId.ifBlank {
+            upiReference.ifBlank { utrNumber.ifBlank { REF_REGEX.find(smsBody)?.groupValues?.get(1)?.trim().orEmpty() } }
+        }
+        val upiId = VPA_REGEX.find(smsBody)?.groupValues?.get(1)?.trim().orEmpty()
 
-        // 5. Extract Merchant / Party / Bank
-        val merchant = extractMerchant(smsBody, senderAddress)
+        val senderName = SENDER_PARTY_REGEX.find(smsBody)?.groupValues?.get(1)?.let(::cleanParty).orEmpty()
+        val party = PARTY_REGEX.find(smsBody)?.groupValues?.get(1)?.let(::cleanParty)
+            ?: UPI_PAYEE_REGEX.find(smsBody)?.groupValues?.get(1)?.let(::cleanParty)
+            .orEmpty()
+        val receiverName = if (isDebit) {
+            beneficiaryName.ifBlank { party }.toCounterpartyName()
+        } else {
+            ""
+        }
+        val resolvedSenderName = if (isCredit) {
+            senderName.ifBlank { party }.toCounterpartyName()
+        } else {
+            senderName
+        }
+        val counterpartyName = if (isDebit) receiverName else resolvedSenderName
+        val merchant = extractMerchant(smsBody, senderAddress, counterpartyName, upiId)
 
-        // 6. Categorize based on context
-        val category = deduceCategory(smsBody, merchant, isCredit)
+        val bankName = detectBank(senderAddress, smsBody)
+        val kind = classifyKind("$lower ${senderAddress.lowercase(Locale.ROOT)}", isCredit)
+        val categoryClassification = IndianTransactionCategorizer.classify(
+            description = smsBody,
+            merchant = merchant,
+            upiId = upiId,
+            isIncome = isCredit,
+            amount = amount,
+            dateMillis = dateMillis
+        )
 
-        // 7. Calculate Confidence Score
+        val accountNumber = ACCOUNT_REGEX.find(smsBody)?.groupValues?.get(1).orEmpty()
         val confidenceScore = calculateConfidence(
             hasAmount = true,
             hasStrictIndicator = true,
             hasMerchant = merchant.isNotBlank() && merchant != "Bank SMS",
             hasRef = refMatch.isNotBlank(),
-            hasKnownBank = isRecognizedBank(senderAddress, smsBody)
+            hasKnownBank = bankName.isNotBlank()
         )
 
         val type = if (isCredit) TransactionType.CREDIT else TransactionType.DEBIT
@@ -189,14 +308,31 @@ object StrictSmsClassifier {
         val transaction = TransactionItem(
             amount = amount,
             type = type,
-            category = category,
+            category = categoryClassification.category,
+            categoryConfidence = categoryClassification.confidence,
+            categoryConfidenceScore = categoryClassification.confidenceScore,
+            isRecurring = categoryClassification.isRecurring,
             merchant = merchant,
             description = smsBody.take(180),
             dateMillis = dateMillis,
             transactionRef = refMatch,
             source = TransactionSource.SMS,
             confidence = confidenceScore,
-            isVerified = confidenceScore.isAutoImportable
+            isVerified = confidenceScore.isAutoImportable,
+            transactionKind = kind,
+            transactionId = transactionId,
+            utrNumber = utrNumber,
+            upiReferenceNumber = upiReference,
+            senderName = resolvedSenderName,
+            receiverName = receiverName,
+            upiId = upiId,
+            bankName = bankName,
+            accountNumber = accountNumber,
+            smsSenderId = senderAddress,
+            originalSms = smsBody,
+            balanceAfterTransaction = BALANCE_REGEX.find(smsBody)?.groupValues?.get(1)
+                ?.replace(",", "")?.toDoubleOrNull(),
+            notes = ""
         )
 
         return ParsedSmsResult(
@@ -206,29 +342,47 @@ object StrictSmsClassifier {
         )
     }
 
-    private fun extractMerchant(body: String, sender: String): String {
-        // Try VPA match
-        VPA_REGEX.find(body)?.groupValues?.get(1)?.let {
-            return cleanParty(it)
+    private fun extractMerchant(body: String, sender: String, party: String, upiId: String): String {
+        if (party.length > 2 && !party.equals("your", ignoreCase = true)) {
+            return party
         }
 
-        // Try transfer party
-        PARTY_REGEX.find(body)?.groupValues?.get(1)?.let {
-            val candidate = cleanParty(it)
-            if (candidate.length > 2 && !candidate.equals("your", ignoreCase = true)) {
-                return candidate
-            }
+        val source = sender.trim().ifBlank { "Bank SMS" }
+        val app = when {
+            source.contains("PHONEPE", ignoreCase = true) -> "PhonePe"
+            source.contains("GOOGLE", ignoreCase = true) || source.contains("GPAY", ignoreCase = true) -> "Google Pay"
+            source.contains("PAYTM", ignoreCase = true) -> "Paytm"
+            source.contains("BHIM", ignoreCase = true) -> "BHIM"
+            source.contains("AMAZON", ignoreCase = true) -> "Amazon Pay"
+            else -> ""
         }
+        if (app.isNotBlank()) return app
 
-        // Bank detection
         val bank = detectBank(sender, body)
         if (bank.isNotBlank()) return bank
 
-        return sender.trim().ifBlank { "Bank SMS" }
+        return if (upiId.isNotBlank()) "UPI Transfer" else source
+    }
+
+    private fun classifyKind(text: String, isCredit: Boolean): TransactionKind = when {
+        text.contains("autopay") || text.contains("auto-pay") -> TransactionKind.UPI_AUTOPAY
+        text.contains("mandate") -> TransactionKind.UPI_MANDATE
+        REFUND_PATTERN.containsMatchIn(text) -> TransactionKind.UPI_REFUND
+        REVERSAL_PATTERN.containsMatchIn(text) -> TransactionKind.UPI_REVERSAL
+        Regex("""\b(?:upi|vpa|phonepe|gpay|google\s*pay|paytm|bhim|amazon\s*pay)\b""").containsMatchIn(text) ->
+            if (isCredit) TransactionKind.UPI_RECEIVE else TransactionKind.UPI_PAYMENT
+        Regex("""\bneft\b""").containsMatchIn(text) -> TransactionKind.NEFT
+        Regex("""\bimps\b""").containsMatchIn(text) -> TransactionKind.IMPS
+        Regex("""\brtgs\b""").containsMatchIn(text) -> TransactionKind.RTGS
+        text.contains("wallet transfer") -> TransactionKind.WALLET_TRANSFER
+        text.contains("fund transfer") -> TransactionKind.FUND_TRANSFER
+        text.contains("account transfer") -> TransactionKind.ACCOUNT_TRANSFER
+        text.contains("bank transfer") -> TransactionKind.BANK_TRANSFER
+        else -> TransactionKind.OTHER
     }
 
     private fun detectBank(sender: String, body: String): String {
-        val combined = "$sender $body".uppercase(Locale.ROOT)
+        val combined = "$sender ${VPA_REGEX.replace(body, " ")}".uppercase(Locale.ROOT)
         return when {
             combined.contains("HDFC") -> "HDFC Bank"
             combined.contains("SBI") || combined.contains("STATE BANK") -> "State Bank of India"
@@ -244,10 +398,6 @@ object StrictSmsClassifier {
             combined.contains("IDFC") -> "IDFC FIRST Bank"
             else -> ""
         }
-    }
-
-    private fun isRecognizedBank(sender: String, body: String): Boolean {
-        return detectBank(sender, body).isNotBlank()
     }
 
     private fun calculateConfidence(
@@ -270,62 +420,21 @@ object StrictSmsClassifier {
     private fun keywordPattern(keyword: String) =
         Regex("""\b${Regex.escape(keyword)}\b""", RegexOption.IGNORE_CASE)
 
-    private fun ignored(reason: String) = ParsedSmsResult(
+    private fun ignored(reason: String, detectedKind: TransactionKind? = null) = ParsedSmsResult(
         transaction = null,
         isIgnored = true,
         ignoreReason = reason,
-        confidence = ConfidenceScore.INVALID
+        confidence = ConfidenceScore.INVALID,
+        detectedKind = detectedKind
     )
 
     fun deduceCategory(text: String, merchant: String, isIncome: Boolean): TransactionCategory {
-        val lower = "$text $merchant".lowercase(Locale.ROOT)
-
-        if (isIncome) {
-            return when {
-                containsAny(lower, "salary", "stipend", "payroll", "wages") -> TransactionCategory.SALARY
-                containsAny(lower, "cashback", "refund", "reversal") -> TransactionCategory.CASHBACK_REFUND
-                containsAny(lower, "interest", "dividend", "mutual fund", "zerodha", "groww") -> TransactionCategory.INVESTMENT_RETURN
-                containsAny(lower, "gift", "bonus") -> TransactionCategory.GIFT_RECEIVED
-                else -> TransactionCategory.OTHER_INCOME
-            }
-        }
-
-        return when {
-            containsAny(lower, "tea", "chai", "coffee", "starbucks", "cafe", "ccd", "chaayos", "tapri") ->
-                TransactionCategory.TEA_COFFEE
-
-            containsAny(lower, "food", "dining", "swiggy", "zomato", "restaurant", "lunch", "dinner", "breakfast", "biryani", "pizza", "burger", "mcdonald", "kfc", "domino", "subway", "dhaba", "canteen") ->
-                TransactionCategory.FOOD_DINING
-
-            containsAny(lower, "grocery", "groceries", "supermarket", "dmart", "blinkit", "zepto", "instamart", "bigbasket", "milk", "vegetable", "fruit", "kirana") ->
-                TransactionCategory.GROCERIES
-
-            containsAny(lower, "uber", "ola", "rapido", "metro", "fuel", "petrol", "diesel", "fastag", "irctc", "railway", "flight", "indigo", "toll", "bus") ->
-                TransactionCategory.TRAVEL_COMMUTE
-
-            containsAny(lower, "amazon", "flipkart", "myntra", "ajio", "meesho", "zudio", "trends", "shopping", "mall", "clothing", "apparel", "zara", "h&m") ->
-                TransactionCategory.SHOPPING
-
-            containsAny(lower, "airtel", "jio", "vi", "bsnl", "electricity", "broadband", "wifi", "gas", "water", "dth", "bill", "recharge", "bescom") ->
-                TransactionCategory.BILLS_UTILITIES
-
-            containsAny(lower, "pharmacy", "apollo", "1mg", "pharmeasy", "medplus", "hospital", "clinic", "doctor", "lab", "medicine") ->
-                TransactionCategory.HEALTH_MEDICAL
-
-            containsAny(lower, "netflix", "prime", "hotstar", "spotify", "youtube", "movie", "cinema", "pvr", "inox", "bookmyshow") ->
-                TransactionCategory.ENTERTAINMENT
-
-            containsAny(lower, "rent", "housing", "society", "maintenance") ->
-                TransactionCategory.HOUSING_RENT
-
-            containsAny(lower, "school", "college", "tuition", "course", "udemy", "coursera", "fees") ->
-                TransactionCategory.EDUCATION
-
-            containsAny(lower, "upi", "vpa", "transfer to", "paid to", "sent to") ->
-                TransactionCategory.UPI_TRANSFER
-
-            else -> TransactionCategory.OTHER_EXPENSE
-        }
+        return IndianTransactionCategorizer.classify(
+            description = text,
+            merchant = merchant,
+            upiId = "",
+            isIncome = isIncome
+        ).category
     }
 
     private fun cleanParty(raw: String): String {
@@ -333,6 +442,9 @@ object StrictSmsClassifier {
             .replace(Regex("""^[.\s,-]+|[.\s,-]+$"""), "")
             .replace(Regex("""\s+"""), " ")
     }
+
+    private fun String.toCounterpartyName(): String =
+        if (contains('@')) substringBefore('@').trim() else this
 
     private fun containsAny(text: String, vararg words: String): Boolean {
         return words.any { text.contains(it) }

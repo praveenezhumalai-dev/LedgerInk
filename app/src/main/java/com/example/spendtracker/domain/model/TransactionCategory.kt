@@ -1,42 +1,76 @@
 package com.example.spendtracker.domain.model
 
-enum class TransactionCategory(val displayName: String, val isIncomeCategory: Boolean = false) {
-    // Expense Categories
+enum class TransactionCategory(
+    val displayName: String,
+    val isIncomeCategory: Boolean = false,
+    val isSharedCategory: Boolean = false
+) {
     FOOD_DINING("Food & Dining"),
+    FOOD_DELIVERY("Food Delivery"),
+    RESTAURANTS("Restaurants"),
+    TEA_COFFEE("Tea/Coffee"),
+    SNACKS("Snacks"),
+    TRAVEL_TRANSPORT("Travel & Transport"),
+    AUTO_FARE("Auto Fare"),
+    LOCAL_TRAVEL("Local Travel"),
+    FUEL("Fuel"),
     GROCERIES("Groceries"),
-    TEA_COFFEE("Tea & Coffee"),
-    TRAVEL_COMMUTE("Travel & Commute"),
     SHOPPING("Shopping"),
-    BILLS_UTILITIES("Bills & Utilities"),
+    MEDICAL("Medical"),
     ENTERTAINMENT("Entertainment"),
-    HEALTH_MEDICAL("Health & Medical"),
-    UPI_TRANSFER("UPI & Transfer"),
-    HOUSING_RENT("Housing & Rent"),
     EDUCATION("Education"),
-    OTHER_EXPENSE("Other Expense"),
-
-    // Income Categories
-    SALARY("Salary & Wages", true),
-    BUSINESS_FREELANCE("Business & Freelance", true),
-    INVESTMENT_RETURN("Investments & Interest", true),
-    CASHBACK_REFUND("Cashback & Refund", true),
-    GIFT_RECEIVED("Gift & Bonus", true),
-    OTHER_INCOME("Other Income", true);
+    BILLS_UTILITIES("Bills & Utilities"),
+    RENT("Rent"),
+    HOUSEHOLD_EXPENSES("Household Expenses"),
+    SALARY("Salary", isIncomeCategory = true),
+    INVESTMENTS("Investments", isSharedCategory = true),
+    SIP("SIP"),
+    INSURANCE("Insurance"),
+    INSURANCE_PREMIUM("Insurance Premium"),
+    ATM_WITHDRAWAL("ATM Withdrawal"),
+    BANK_CHARGES("Bank Charges"),
+    TRANSFERS("Transfers", isSharedCategory = true),
+    LOAN_PAYMENTS("Loan Payments"),
+    EMI("EMI"),
+    TAXES("Taxes"),
+    SCHOOL_FEES("School Fees"),
+    LARGE_PURCHASES("Large Purchases"),
+    BUSINESS_EXPENSES("Business Expenses"),
+    SUBSCRIPTION("Subscription"),
+    UPI_VERIFICATION("UPI Verification"),
+    DONATIONS("Donations"),
+    DIGITAL_SERVICES("Digital Services"),
+    TEST_TRANSACTIONS("Test Transactions"),
+    CASH_DEPOSIT("Cash Deposit", isIncomeCategory = true),
+    CASH_WITHDRAWAL("Cash Withdrawal"),
+    REFUNDS("Refunds", isIncomeCategory = true),
+    REWARDS_CASHBACK("Rewards & Cashback", isIncomeCategory = true),
+    UNCATEGORIZED("Uncategorized", isSharedCategory = true),
+    OTHERS("Others", isSharedCategory = true);
 
     companion object {
         fun defaultExpenseList(): List<TransactionCategory> =
-            entries.filter { !it.isIncomeCategory }
+            entries.filter { !it.isIncomeCategory || it.isSharedCategory }
 
         fun defaultIncomeList(): List<TransactionCategory> =
-            entries.filter { it.isIncomeCategory }
+            entries.filter { it.isIncomeCategory || it.isSharedCategory }
 
         fun fromString(name: String): TransactionCategory {
-            return entries.find { it.name.equals(name, ignoreCase = true) || it.displayName.equals(name, ignoreCase = true) }
-                ?: if (name.contains("Income", ignoreCase = true) || name.contains("Salary", ignoreCase = true)) {
-                    SALARY
-                } else {
-                    OTHER_EXPENSE
-                }
+            entries.find {
+                it.name.equals(name, ignoreCase = true) ||
+                    it.displayName.equals(name, ignoreCase = true)
+            }?.let { return it }
+
+            return when (name.uppercase()) {
+                "TRAVEL_COMMUTE" -> TRAVEL_TRANSPORT
+                "HEALTH_MEDICAL" -> MEDICAL
+                "UPI_TRANSFER" -> TRANSFERS
+                "HOUSING_RENT" -> RENT
+                "INVESTMENT_RETURN" -> INVESTMENTS
+                "CASHBACK_REFUND" -> REFUNDS
+                "BUSINESS_FREELANCE", "GIFT_RECEIVED", "OTHER_INCOME", "OTHER_EXPENSE" -> OTHERS
+                else -> OTHERS
+            }
         }
     }
 }

@@ -1,9 +1,9 @@
-LEDGERINK USER GUIDE
+LEDGER INK USER GUIDE
 ===================
 
 ABOUT
 -----
-LedgerInk is an offline-first income and expense journal for Android 8.0
+Ledger Ink is an offline-first income and expense journal for Android 8.0
 (API 26) and newer. It is not distributed through Google Play. The app stores
 ledger entries on the device and does not request internet access.
 
@@ -11,7 +11,7 @@ INSTALLING THE APK
 ------------------
 The debug APK produced by this project is:
 
-    app\build\outputs\apk\debug\app-debug.apk
+    app\build\outputs\apk\debug\Ledger Ink.apk
 
 1. Get the APK from a source you trust. If it is on your computer, copy it to
    the phone using USB, or download it directly to the phone.
@@ -35,95 +35,230 @@ FIRST USE AND NAVIGATION
 ------------------------
 The bottom navigation has five sections:
 
-  Ledger     Monthly overview, today's totals, recent entries, and optional SMS scan
-  Journal    Search, filter, inspect, and delete posted transactions
-  Post       Add an expense or income entry
-  Analytics  Recent spending chart and category breakdown
-  Settings   Display mode, monthly budget, exports, and data deletion
+  Home             Monthly overview, today's totals, recent entries, and SMS scan controls
+  Ledger           Search, filter, inspect, and delete posted transactions
+  Lending          Track personal loans, repayments, due dates, and reminders
+  Reports          Financial health, category comparisons, receivers, and large entries
+  Settings         Display mode, budget, fixed categories, exports, and data deletion
 
 POSTING AN ENTRY
 ----------------
-1. Open Post.
-2. Choose DEBIT (expense) or CREDIT (income).
+1. Tap the plus button and choose Add Expense, Add Income, Add Lent Record,
+   Add Borrowed Record, or Scan Receipt.
+2. For an expense or income, confirm DEBIT or CREDIT on the entry form.
 3. Enter a positive amount in rupees.
 4. Choose a category, enter a payee or merchant, and optionally add a note.
 5. Tap the date to change the posting date.
 6. Tap POST TRANSACTION TO LEDGER.
 
-If LedgerInk finds a possible duplicate, review the details and choose whether
-to add it anyway or skip it. Entries can be searched and removed from Journal.
+If Ledger Ink finds a possible duplicate, review the details and choose whether
+to add it anyway or skip it. Entries can be searched and removed from Ledger.
 
 VOICE ENTRY
 -----------
-1. Open Post and tap VOICE ENTRY or the microphone button.
-2. Use the Android speech-recognition screen to speak an entry, for example:
-   "Spent 200 for coffee".
+1. Tap the plus button and choose VOICE ENTRY or the microphone button.
+2. Choose English (India) or Tamil (India), then use the Android speech-
+   recognition screen to speak an entry. Examples:
+   English: "Spent 200 rupees for coffee".
+   Tamil: "காபிக்கு 200 ரூபாய் செலவு செய்தேன்".
 3. Check the proposed amount, type, category, and payee in the confirmation
    dialog. Save only after checking the details.
 
-Voice recognition availability and offline behavior depend on the speech
-recognition service installed on the phone. For strictly offline entry, type
-the transaction instead.
+Tamil transaction words and common categories are translated locally for
+parsing; the original spoken transcript is kept in the description, and
+unrecognized payee names may remain in Tamil. Recognition accuracy and
+offline availability depend on the speech-recognition service and language
+packs installed on the phone. For strictly offline entry, type the
+transaction instead.
 
 SCANNING A RECEIPT
 ------------------
-1. Open Post and tap SCAN RECEIPT.
+1. Tap the plus button and choose SCAN RECEIPT.
 2. Select a receipt image in the Android image picker.
-3. Check the proposed amount and other details in the confirmation dialog.
-   OCR can misread receipts; correct or cancel rather than saving incorrect
-   values.
+3. Review the proposed total and any detected receipt line items. Choose
+   EDIT BEFORE SAVING to correct the merchant, amount, type, category,
+   description, or line items; you can also add missing items.
+4. Save only after checking the values. OCR can misread receipts, and taxes or
+   discounts may mean the item amounts do not add up exactly to the total.
 
-Receipt text recognition uses a bundled on-device model. LedgerInk does not
-upload the image. The resulting transaction description can retain up to 150
-characters of recognized receipt text.
+Receipt text recognition uses a bundled on-device model. Ledger Ink does not
+upload the image. The resulting transaction retains a short recognized-text
+description and the reviewed line items locally.
 
 OPTIONAL SMS IMPORT
 -------------------
-1. On Ledger, tap SYNC SMS.
+1. On Ledger, pull down to refresh recent messages, or choose FULL SYNC to scan
+   the complete inbox.
 2. Grant SMS access only if you want to scan messages. If you decline, manual
    entry, voice entry, and receipt scanning remain available.
-3. The app scans inbox messages from the last 90 days after you request a scan.
-   It does not scan SMS in the background.
-4. Higher-confidence matches may be added automatically. Lower-confidence
-   matches appear in the review queue on Ledger; check them before approving.
+3. Pull-to-refresh scans only new SMS from the last 24 hours, using the SMS sync
+   tracker. It does not scan the full ledger. The first successful scan is also
+   limited to this window.
+4. FULL SYNC scans the entire inbox, rebuilds SMS-derived balances and automatic
+   categories, and re-evaluates enabled rules. It can take a few minutes.
+   Transaction fingerprints prevent repeated messages from creating duplicate
+   ledger entries across refreshes and app restarts.
+5. Failed, pending, conditional, and collect-request-only messages are ignored.
+   Payments reported as received or credited on a credit-card account are also
+   ignored, so they are not recorded as ledger income.
+   A bank notice saying that funds were credited to a beneficiary is also ignored;
+   a debit SMS that names a credited beneficiary is treated as an outgoing debit.
+   Confirmed matches may be added automatically; lower-confidence matches
+   appear in the review queue opened by APPROVE on Ledger. Ledger shows only
+   the pending count and a scanning status; message details are kept on the
+   approvals screen. Each compact entry shows the proposed
+   direction, amount, and party. Tap an entry to expand its details and original
+   SMS before choosing ADD TO LEDGER or DISMISS. Dismissed messages are remembered
+   and skipped on later scans. Use DISMISS ALL to dismiss every pending message.
 
 SMS text is processed on-device and is not sent to a server. Imported
-transactions and review items may retain a short portion of the source SMS
-(up to 180 characters) in their local description/review data. SMS access is
-optional and may be restricted by Android or your device manufacturer.
+transactions and review items retain the original SMS locally for inspection
+in the detail view. Ledger rows mask account numbers and UPI IDs, but the
+detail view shows any full values present in the SMS. SMS access is optional
+and may be restricted by Android or your device manufacturer.
+
+Recent refreshes consider balance notices from the same recent SMS window.
+FULL SYNC rescans the complete inbox and reconciles reports using each SMS's
+timestamp, not import order. An incoming report replaces a stored balance only
+when its SMS timestamp is newer, so replaying an older message cannot roll back
+the balance. Each current balance is derived from the newest unsuppressed SMS
+reading; transaction sums are never used to estimate it. Accounts match by full
+account number first, then bank name plus masked last four digits, then bank
+name only when exactly one account matches. Ambiguous messages stay unassigned
+and trigger a notification that opens the account picker.
+
+On Manage balances, deleting a reading suppresses it and immediately reveals
+the next newest reading; Balance history lets you restore suppressed readings.
+Deleting an account requires confirmation and records a tombstone so a later
+sync cannot recreate it. Undo is available for both deletion actions. Ignored
+accounts remain visible but are excluded from totals. The setting to include
+stale balances in totals is on by default; stale means older than 30 days.
+Only explicit balance phrases are parsed. Credit-card, loan, EMI, OTP,
+promotional, and messages without an explicit balance phrase are skipped.
+Original SMS snippets are stored only when Keep original SMS is enabled.
+FULL SYNC respects deleted-account tombstones and suppressed reading hashes;
+the app does not contact banks or refresh balances in the background.
 
 LEDGER, ANALYTICS, AND SETTINGS
 -------------------------------
-Ledger summarizes this month's income and expenses, the overall net balance,
-budget usage, and today's totals. Tap VIEW ALL to open Journal or ANALYTICS to
-view charts.
+The Home dashboard shows a monochrome monthly budget ring (including usage
+above 100% when over budget), today's credits and debits, masked bank balances, the newest three transactions, and the five
+highest-spending categories for the selected period. Tap a category to open its
+filtered transactions. Pull down to refresh recent SMS; FULL SYNC warns before
+scanning the complete inbox. Search and notifications are available from the global toolbar. Reports compare
+the selected week, month, or year with the preceding period and show financial
+health, the top spending categories, top receivers/merchants, and largest
+transactions. Tap a category row to filter the Ledger, or tap either comparison
+bar to reveal its exact amount and transaction count.
 
-In Journal, use the search field to find a merchant, note, category, or amount.
-Use the type filters to show all entries, expenses, or income. Tap an entry
-for details; use its delete icon to remove it.
+In Ledger, use the search field to find a merchant, note, category, or amount.
+Use the type filters to show all entries, expenses, or income. Select a single
+month/year period; open Advanced filters for a start/end date range. Filters
+can be combined and cleared.
+Ledger shows total debits and credits for the currently filtered entries, and
+net position; the category allocation updates to match those same filters. Credit-card
+statement notices are not included in debit or credit calculations. Ledger
+initially shows the five newest matching transactions. SHOW ALL TRANSACTIONS,
+above Category Allocation, opens a separate page with every matching entry.
+Tap any row to open its details and original SMS. Back returns to the previous
+list and preserves its scroll position; back from the full list returns to the
+filtered Ledger. Tap a category in Category Allocation to open its matching
+transactions; use CHANGE CATEGORY on a row to reassign that transaction. After
+changing a category, choose this transaction, matching receiver transactions,
+matching UPI-ID transactions, or create an SMS-contains rule for future
+transactions. New rules can optionally preview and apply to existing matches. The
+similar-transactions view shows ranked matches with a score based on receiver,
+UPI ID, merchant, category, amount, date pattern, and frequency.
 
-In Analytics, review the recent seven-day spending chart and expense
-distribution by category.
+In Settings, enable Fingerprint / biometric lock to require enrolled device
+biometrics when opening Ledger Ink. Disable it from Settings to remove the
+app lock.
 
-In Settings, you can switch dark mode, set a monthly spending budget, or
-export verified entries as CSV or Excel (.xlsx). Choose a destination from
-Android's share sheet after export. Exports are created locally; the Excel
-workbook contains transaction, monthly summary, and category summary sheets.
+In Settings > Visual style, choose Classic E-Ink or Gen-Z metal. Existing
+installations remain on Classic E-Ink unless you switch styles. The Dark
+appearance setting applies to either style.
+
+When Gen-Z metal is selected, choose its font in Settings. Options include the
+original Space Grotesk / Instrument Sans pairing, Manrope, DM Sans, Plus
+Jakarta Sans, either bundled font alone, Android system sans, and serif.
+Classic E-Ink keeps its original typography.
+Font settings also offer standard, large, or extra-large text and a bold-text
+toggle. These options respect the Android font scale and apply to Gen-Z metal.
+
+Tap an entry to open its full details. Ledger rows mask account numbers and
+UPI IDs; the detail screen displays the unmasked values captured from the SMS.
+Use SHOW SIMILAR TRANSACTIONS to find entries sharing a sender, recipient, or
+merchant name. Categories are suggested from known merchants, UPI handles, and
+transaction descriptions on-device. Unknown matches are marked CATEGORY NEEDS
+REVIEW. If you change a category, that merchant preference is remembered
+locally for future transactions; choose APPLY TO ALL to also reclassify existing
+transactions for the same merchant. No transaction data is sent to an AI
+service. From details, you can copy transaction identifiers, share the
+transaction, edit its category, amount, merchant, description, or notes, open
+an available receipt image, and delete the entry. Reconciliation history is
+shown when available.
+
+LENT & BORROWED
+---------------
+Use the Lending tab to keep personal debts separate from income and
+expense transactions. Choose Lent or Borrowed, then tap Add to create a record.
+Enter a person, amount, date given/borrowed, optional expected return or
+repayment date, phone number, and notes. Lent records may also have an optional
+photo attachment.
+
+Enable reminders and choose one day, three days, seven days before the due
+date, the due date itself, or a custom date. Android notification permission is
+required for local reminders; debt records and payment history remain on-device.
+The screen highlights overdue records and shows days overdue. Use the status
+filters, search, and sort menu to find records.
+
+Open a record to review its details and repayment history. RECORD PAYMENT adds
+a dated partial or full repayment and updates the outstanding balance
+immediately. A payment cannot exceed the remaining amount. MARK SETTLED records
+the remaining balance as a final payment. Deleting a record also deletes its
+repayment history.
+
+In Settings, open MANAGE RULES to create automatic category rules using multiple
+SMS text, receiver, merchant, UPI ID, sender, bank, amount, date, and category
+conditions. Choose ALL, ANY, NONE, or custom logic (for example
+`1 AND (2 OR 3)`). Text matches ignore case, whitespace, and punctuation. Choose future imports,
+existing transactions, or both. Existing-ledger rules show a match preview and
+skip transactions with manual category changes unless you explicitly select
+REAPPLY RULES OVER MANUAL CATEGORIES. Receiver rules outrank UPI rules, which
+outrank SMS, sender, and bank rules, then amount/category rules; newer rules
+win within a priority. Rule management shows match, applied, and skipped
+counts, and lets you edit, disable, delete, or re-run a rule. Existing
+transaction changes can be undone for 30 seconds.
+
+Reports use one Week / Month / Year selector for all four sections. Spending
+categories are ranked by the selected period; increases are compared with the
+previous period and labeled High, Very high, Lower, Steady, Changed, or New.
+Ignored accounts and ₹1 UPI verification transactions are excluded. Tap a
+category or receiver to open the corresponding Ledger filter. Tap a bar to
+show its exact amount and transaction count, or tap a largest transaction to
+open its details. The Reports screen shows "No transactions in this period"
+when the selected range is empty.
+
+In Settings, you can switch dark mode, set a monthly spending budget, choose
+fixed spending categories (Rent, Bills, and EMI are fixed by default), or
+export verified entries as CSV. Fixed categories use the Changed label for
+spend changes instead of High. Choose a destination from Android's share sheet
+after export. Exports are created locally.
 
 To erase posted ledger transactions, use PURGE ALL LEDGER DATA in Settings
 and confirm the prompt. In this build, pending SMS review items are not removed
-by that action; approve or dismiss them separately from Ledger. This deletion
-cannot be undone. It does not erase separate files you have already exported
-or shared.
+by that action; approve or dismiss them separately from Ledger. Rules and rule
+undo history are removed with the posted transactions. This deletion cannot be
+undone. It does not erase separate files you have already exported or shared.
 
 PRIVACY AND BACKUP
 ------------------
 The app's merged Android manifest does not grant internet access. Ledger data
 is stored locally in the app's private Room database; there is no cloud
 account or automatic cloud backup. Keep exported files somewhere safe if you
-need a backup. Uninstalling LedgerInk deletes its local database.
+need a backup. Uninstalling Ledger Ink deletes its local database.
 
-Android's speech-recognition service is separate from LedgerInk; its network
+Android's speech-recognition service is separate from Ledger Ink; its network
 and data handling depend on the service and its settings. Use typed entry if
 you do not want to use that service.
 

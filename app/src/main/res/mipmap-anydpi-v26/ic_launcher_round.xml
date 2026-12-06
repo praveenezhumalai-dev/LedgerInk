@@ -1,4 +1,4 @@
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ledger_ink_icon_background" />
-    <foreground android:drawable="@drawable/ic_ledgerink_foreground" />
+    <foreground android:drawable="@drawable/ledger_ink_app_icon" />
 </adaptive-icon>

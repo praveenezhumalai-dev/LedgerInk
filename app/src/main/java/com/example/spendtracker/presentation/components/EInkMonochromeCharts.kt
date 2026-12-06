@@ -1,6 +1,8 @@
 package com.example.spendtracker.presentation.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,32 +16,27 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.spendtracker.core.theme.InkBlack
+import com.example.spendtracker.core.theme.LocalLedgerMonoFontFamily
 import com.example.spendtracker.core.theme.InkBorder
-import com.example.spendtracker.core.theme.InkDarkGray
 import com.example.spendtracker.core.theme.InkLightGray
+import com.example.spendtracker.domain.model.AnalyticsChartPoint
 import java.util.Locale
 
-data class ChartBarData(
-    val label: String,
-    val value: Double,
-    val isHighlighted: Boolean = false
-)
-
 @Composable
-fun EInkWeeklyBarChart(
-    data: List<ChartBarData>,
+fun EInkPeriodBarChart(
+    data: List<AnalyticsChartPoint>,
     modifier: Modifier = Modifier,
-    height: Int = 180
+    height: Int = 180,
+    onPointSelected: ((AnalyticsChartPoint) -> Unit)? = null
 ) {
     val onSurface = MaterialTheme.colorScheme.onSurface
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
@@ -52,6 +49,18 @@ fun EInkWeeklyBarChart(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(height.dp)
+                .pointerInput(data, onPointSelected) {
+                    if (onPointSelected != null) {
+                        detectTapGestures { position ->
+                            if (data.isNotEmpty() && size.width > 0) {
+                                val index = (position.x / size.width * data.size)
+                                    .toInt()
+                                    .coerceIn(data.indices)
+                                onPointSelected(data[index])
+                            }
+                        }
+                    }
+                }
         ) {
             val width = size.width
             val canvasHeight = size.height
@@ -122,7 +131,7 @@ fun EInkWeeklyBarChart(
                     Text(
                         text = item.label,
                         style = MaterialTheme.typography.labelSmall,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = LocalLedgerMonoFontFamily.current,
                         fontSize = 10.sp,
                         color = if (item.isHighlighted) onSurface else onSurfaceVariant,
                         fontWeight = if (item.isHighlighted) FontWeight.Bold else FontWeight.Normal
@@ -142,6 +151,7 @@ data class CategoryShare(
 @Composable
 fun EInkCategoryHatchedList(
     shares: List<CategoryShare>,
+    onCategoryClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -149,6 +159,7 @@ fun EInkCategoryHatchedList(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clickable { onCategoryClick(share.categoryName) }
                     .padding(vertical = 6.dp)
             ) {
                 Row(
@@ -162,9 +173,9 @@ fun EInkCategoryHatchedList(
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = String.format(Locale.getDefault(), "₹%.0f (%.1f%%)", share.amount, share.percentage),
+                        text = "${com.example.spendtracker.core.format.MoneyFormatter.format(share.amount)} (${String.format(Locale.getDefault(), "%.1f%%", share.percentage)})",
                         style = MaterialTheme.typography.bodyMedium,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = LocalLedgerMonoFontFamily.current,
                         fontWeight = FontWeight.SemiBold
                     )
                 }

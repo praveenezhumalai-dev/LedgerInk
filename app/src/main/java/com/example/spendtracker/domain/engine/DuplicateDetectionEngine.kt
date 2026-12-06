@@ -21,15 +21,26 @@ object DuplicateDetectionEngine {
     ): DuplicateCheckResult {
 
         for (existing in existingList) {
-            // 1. Exact reference / transaction ID match (highest certainty)
-            if (candidate.transactionRef.isNotBlank() &&
-                existing.transactionRef.isNotBlank() &&
-                candidate.transactionRef.equals(existing.transactionRef, ignoreCase = true)
-            ) {
+            val candidateReferences = listOf(
+                candidate.transactionRef,
+                candidate.transactionId,
+                candidate.utrNumber,
+                candidate.upiReferenceNumber
+            ).filter(String::isNotBlank)
+            val existingReferences = listOf(
+                existing.transactionRef,
+                existing.transactionId,
+                existing.utrNumber,
+                existing.upiReferenceNumber
+            ).filter(String::isNotBlank)
+            val matchingReference = candidateReferences.firstOrNull { candidateRef ->
+                existingReferences.any { it.equals(candidateRef, ignoreCase = true) }
+            }
+            if (matchingReference != null && candidate.type == existing.type) {
                 return DuplicateCheckResult(
                     isDuplicate = true,
                     matchedTransaction = existing,
-                    matchReason = "Identical Transaction Reference ID (${candidate.transactionRef})"
+                    matchReason = "Identical Transaction Reference ID ($matchingReference)"
                 )
             }
 

@@ -56,7 +56,7 @@ object ReceiptOcrScanner {
                                 transaction = candidate,
                                 fullText = rawText,
                                 isSuccess = true,
-                                feedback = "Extracted: ₹${candidate.amount} from ${candidate.merchant}"
+                                feedback = "Extracted: ${com.example.spendtracker.core.format.MoneyFormatter.format(candidate.amount)} from ${candidate.merchant}"
                             )
                         )
                     } else {
@@ -136,7 +136,8 @@ object ReceiptOcrScanner {
             dateMillis = System.currentTimeMillis(),
             source = TransactionSource.OCR_RECEIPT,
             confidence = ConfidenceScore.LIKELY_VALID,
-            isVerified = false // Receipt scan creates draft requiring user confirmation
+            isVerified = false,
+            receiptLineItems = ReceiptLineItemParser.parse(lines)
         )
     }
 }
